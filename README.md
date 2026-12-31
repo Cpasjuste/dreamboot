@@ -57,7 +57,7 @@ Hard drives and SD cards can use FAT16, FAT32, exFAT or ext2.
 
 ### Programs
 
-Press A on an unscrambled `.bin` file (`.elf` files must be converted to `.bin` first).
+Press A on an unscrambled `.bin` file, or on an `.elf` file.
 
 ### Stock bios
 

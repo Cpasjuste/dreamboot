@@ -6,6 +6,7 @@
 #include "retrodream.h"
 #include "drawing.h"
 #include "bmfont.h"
+#include "text.h"
 
 static BMFont bmf_font;
 static pvr_ptr_t bmf_tex = NULL;
@@ -107,6 +108,13 @@ void draw_string(float x, float y, float z, Color color, char *str) {
     }
 }
 
+float draw_char_width(char c) {
+    if (!(c > 31 && c < 127)) {
+        return 0;
+    }
+    return (float) (bmf_font.chars[(int) c].xadvance + bmf_font.chars[(int) c].xoffset);
+}
+
 /* draw a box (used by cursor and border, etc) (at 1.0f z coord) */
 void draw_box(float x, float y, float w, float h, float z, Color color) {
     pvr_poly_cxt_t cxt;
@@ -199,8 +207,11 @@ int draw_printf(int level, const char *fmt, ...) {
             break;
     }
 
+    char line[128];
+    text_shorten(line, sizeof(line), buff, screenSize.x - 32, TEXT_START);
+
     draw_start();
-    draw_string(16, screenSize.y - DRAW_FONT_HEIGHT - 16, 200, color, buff);
+    draw_string(16, screenSize.y - DRAW_FONT_HEIGHT - 16, 200, color, line);
     draw_end();
 
     return ret;

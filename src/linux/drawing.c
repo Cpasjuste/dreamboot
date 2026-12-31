@@ -57,6 +57,10 @@ void draw_string(float x, float y, float z, Color color, char *str) {
     FC_DrawColor(font, renderer, x, y, c, str);
 }
 
+float draw_char_width(char c) {
+    return (float) FC_GetWidth(font, "%c", c);
+}
+
 void draw_box(float x, float y, float w, float h, float z, Color color) {
     SDL_Rect r = {(int) x, (int) y, (int) w, (int) h};
     SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);

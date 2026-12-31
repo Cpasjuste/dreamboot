@@ -50,6 +50,8 @@ void draw_end();
 
 void draw_string(float x, float y, float z, Color color, char *str);
 
+float draw_char_width(char c);
+
 void draw_box(float x, float y, float w, float h, float z, Color color);
 
 void draw_box_outline(float x, float y, float w, float h, float z,

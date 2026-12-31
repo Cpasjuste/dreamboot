@@ -14,6 +14,7 @@ extern "C" {
 #include "retrodream.h"
 #include "drawing.h"
 #include "input.h"
+#include "text.h"
 #include "utility.h"
 #include "dc/biosboot.h"
 #include "dc/devices.h"
@@ -23,19 +24,22 @@ extern "C" {
 #define ACTIVE_MS 300
 #define ACTIVE_DRAW_MS 250
 #define INPUT_MS 16
+#define TEXT_WIDTH 512
+// characters by line for the error messages
 #define MAX_TEXT 38
 
 static void drawText(float x, float y, Color color, const std::string &text) {
     // the end of a path is the interesting part
-    std::string str = text.size() > MAX_TEXT ? "..." + text.substr(text.size() - MAX_TEXT + 3) : text;
-    draw_string(x, y, 125, color, (char *) str.c_str());
+    char str[128];
+    text_shorten(str, sizeof(str), text.c_str(), TEXT_WIDTH, TEXT_END);
+    draw_string(x, y, 125, color, str);
 }
 
 static void draw(const std::string &title, const std::string &line1, const std::string &line2, float progress,
                  const std::string &help) {
     const Rect rect = {48, 130, 544, 200};
     const float x = rect.left + 16;
-    const float width = rect.width - 32;
+    const float width = TEXT_WIDTH;
 
     draw_start();
     draw_box_outline(rect.left, rect.top, rect.width, rect.height, 120, COL_BLUE, COL_YELLOW, 4);

@@ -9,6 +9,7 @@
 #include "retrolog.h"
 #include "biosboot.h"
 #include "devices.h"
+#include "elf.h"
 
 #define G1_ATA_ALT_STATUS_REG   (*(vuint8 *) 0xa05f7018)
 #define G1_ATA_DEVICE_REG       (*(vuint8 *) 0xa05f7098)
@@ -153,8 +154,16 @@ char *read_file(const char *file, int *size) {
     }
 
     fsize = fs_total(fd);
-    buffer = (char *) malloc(fsize);
-    memset(buffer, 0, fsize);
+    // rounded up to 4 bytes to start programs
+    buffer = (char *) calloc(1, fsize + 4);
+    if (buffer == NULL) {
+        fs_close(fd);
+        printf("read_file: not enough memory for %s\n", file);
+        if (size != NULL) {
+            *size = 0;
+        }
+        return NULL;
+    }
 
     if (fs_read(fd, buffer, fsize) != fsize) {
         fs_close(fd);
@@ -262,15 +271,28 @@ void exec(const char *path) {
     draw_printf(DBG_INFO, "LOADING: %s\n", path);
 
     int size = 0;
-    char *bin = read_file(path, &size);
+    uint32_t address = 0xac010000;
+    char *bin;
+    if (elf_check(path)) {
+        uint32_t elf_size = 0;
+        bin = elf_read(path, &elf_size, &address);
+        size = (int) elf_size;
+    } else {
+        bin = read_file(path, &size);
+    }
     if (bin == NULL || size < 1) {
-        retro_log(DBG_ERROR, "EXEC: COULD NOT READ %s\n", path);
+        retro_log(DBG_ERROR, "COULD NOT START %s\n", path);
+        // about 2 seconds
+        for (int i = 0; i < 120; i++) {
+            draw_printf(DBG_ERROR, "COULD NOT START %s", path);
+        }
         return;
     }
 
     devices_release();
 
-    arch_exec(bin, size);
+    // copied by blocks of 4 bytes
+    arch_exec_at(bin, (size + 3) & ~3, address);
 }
 
 void dc_load_serial(void) {

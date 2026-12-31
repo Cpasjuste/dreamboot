@@ -11,6 +11,7 @@
 #include "drawing.h"
 #include "utility.h"
 #include "menu.h"
+#include "text.h"
 
 static char dreamboot_version[MAX_PATH];
 static int menu_id = MENU_MAIN;
@@ -149,9 +150,8 @@ static void menu_draw_bios() {
     Rect rect = (Rect) {80, 130, 480, height * (BIOS_OPTIONS_COUNT + 2) + margin};
 
     draw_box_outline(rect.left, rect.top, rect.width, rect.height, 120, COL_BLUE, COL_YELLOW, 4);
-    char name[36];
-    const int shorten = strlen(bios_file->name) >= sizeof(name);
-    snprintf(name, sizeof(name), "%.*s%s", shorten ? 32 : 35, bios_file->name, shorten ? "..." : "");
+    char name[MAX_PATH];
+    text_shorten(name, sizeof(name), bios_file->name, rect.width - margin * 2, TEXT_START);
     draw_string(rect.left + margin, rect.top + 8, 125, COL_RED, name);
 
     for (int i = 0; i < BIOS_OPTIONS_COUNT; i++) {
@@ -200,10 +200,19 @@ static void menu_draw() {
     }
 
     List *list = menu_get_list();
+    char text[MAX_PATH];
+
+    // scroll the selected name if it's too long
+    static ListItem *selected = NULL;
+    static int selected_frame = 0;
+    ListItem *current = get_item(list, list_index + highlight_index);
+    selected_frame = current == selected ? selected_frame + 1 : 0;
+    selected = current;
 
     draw_box_outline(pathRect.left, pathRect.top, pathRect.width, pathRect.height,
                      100, COL_BLUE, COL_YELLOW, 4);
-    draw_string(pathRect.left + 4, pathRect.top + (DRAW_FONT_LINE_SPACING / 2) + 6, 103, COL_RED, list->path);
+    text_shorten(text, sizeof(text), list->path, pathRect.width - 8, TEXT_END);
+    draw_string(pathRect.left + 4, pathRect.top + (DRAW_FONT_LINE_SPACING / 2) + 6, 103, COL_RED, text);
 
     draw_box_outline(filerRect.left, filerRect.top, filerRect.width, filerRect.height,
                      100, COL_BLUE, COL_RED, 4);
@@ -227,9 +236,14 @@ static void menu_draw() {
                 } else if (menu_id == MENU_LOGS && item->type == TYPE_DIR) {
                     color = COL_RED;
                 }
+                if (list == &fileList && item == current) {
+                    text_scroll(text, sizeof(text), item->name, filerRect.width - 8, selected_frame);
+                } else {
+                    text_shorten(text, sizeof(text), item->name, filerRect.width - 8, TEXT_START);
+                }
                 draw_string(filerRect.left + 4,
                             filerRect.top + (DRAW_FONT_LINE_SPACING / 2) + ((float) (i * line_height)),
-                            103, color, item->name);
+                            103, color, text);
             }
         }
     }

@@ -4,9 +4,19 @@ A custom bios for the Dreamcast. It starts [RetroDream](https://github.com/Cpasj
 [DreamShell](https://github.com/DC-SWAT/DreamShell) or any other program from a hard drive (G1-ATA) or an SD card
 (serial port adapter).
 
-| Boot menu | Starting a stock bios |
+- Starts RetroDream or DreamShell automatically, or any `.bin` or `.elf` program from the file browser
+- Serial server: manage the files of the console from a computer, even if nothing else starts
+- Starts stock (Sega) bios files without flashing them
+- Includes dcload-serial and dcload-ip
+- Supports FAT16, FAT32, exFAT and ext2 drives
+
+| Boot menu | File browser |
 |---|---|
 | ![](res/screen1.png) | ![](res/screen2.png) |
+
+| Serial server | Starting a stock bios |
+|---|---|
+| ![](res/screen3.png) | ![](res/screen4.png) |
 
 ## Which file to flash?
 
@@ -53,11 +63,9 @@ Keep these buttons pressed while the console starts to change that:
 
 Use up and down to move (keep pressed to scroll), A to select and B to go back.
 
-Hard drives and SD cards can use FAT16, FAT32, exFAT or ext2.
-
 ### Programs
 
-Press A on an unscrambled `.bin` file, or on an `.elf` file.
+Press A on an unscrambled `.bin` file, or on an `.elf` file. Files with debug information can be used as they are.
 
 ### Stock bios
 

@@ -4,6 +4,7 @@
  * (c)2011-2016 SWAT <http://www.dc-swat.ru>
  */
 
+#include <arch/types.h>
 #include <kos.h>
 
 #define MAXCHUNK 0x200000

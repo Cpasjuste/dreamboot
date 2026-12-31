@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <dirent.h>
+#include <unistd.h>
 #include <sys/stat.h>
 #include "retrodream.h"
 #include "uthash/utlist.h"
@@ -122,4 +123,8 @@ void dc_load_ip(void) {
 
 void exec(const char *path) {
     printf("exec(%s)\n", path);
+}
+
+void wait_ms(int ms) {
+    usleep(ms * 1000);
 }

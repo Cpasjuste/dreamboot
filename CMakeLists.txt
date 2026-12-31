@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.0)
+cmake_minimum_required(VERSION 3.13)
 #set(CMAKE_VERBOSE_MAKEFILE ON)
 
 option(PLATFORM_LINUX "Linux platform target" OFF)
@@ -15,7 +15,7 @@ endif ()
 project(dreamboot)
 enable_language(ASM)
 
-set(VERSION "1.1.0")
+set(VERSION "1.1.2")
 
 #############
 # code
@@ -34,7 +34,7 @@ else ()
     file(GLOB_RECURSE CROSS_SOURCES src/dc/*.c)
     file(GLOB_RECURSE DS_SOURCES src/ds/*.*)
     list(APPEND SOURCES ${CROSS_SOURCES} ${DS_SOURCES})
-    list(APPEND INCLUDES src/ds/include src/ds/include/fatfs)
+    list(APPEND INCLUDES src/dc/compat src/ds/include src/ds/include/fatfs)
     list(APPEND CFLAGS -D__DC__)
     if (DEBUG_EMU)
         list(APPEND CFLAGS -D__DEBUG_EMU__)

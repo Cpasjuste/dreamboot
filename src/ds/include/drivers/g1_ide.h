@@ -15,14 +15,6 @@ __BEGIN_DECLS
 #include <dc/g1ata.h>
 
 
-/** \brief  Retrieve the size of the ATA device.
-
-    \return                 On succes, max LBA
-                            error, (uint64)-1.
-*/
-uint64_t g1_ata_max_lba(void);
-
-
 /** \brief  Send ATA device to standby mode.
 
     \retval 0               On success.

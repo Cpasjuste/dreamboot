@@ -64,4 +64,6 @@ void loader_init();
 
 void trim(char *str);
 
+void wait_ms(int ms);
+
 #endif //LOADER_UTILITY_H

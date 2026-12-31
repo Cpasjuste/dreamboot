@@ -25,6 +25,7 @@ typedef uint32_t uint32;
 
 #else
 
+#include <arch/types.h>
 #include <kos.h>
 #include <stdarg.h>
 #include <stdio.h>

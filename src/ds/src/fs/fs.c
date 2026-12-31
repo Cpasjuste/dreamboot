@@ -8,12 +8,14 @@
 
 //#include "ds.h"
 #include <string.h>
+#include <arch/types.h>
 #include <kos.h>
 #include <stdlib.h>
 #include <utility.h>
 #include "fs.h"
 #include "drivers/sd.h"
 #include "drivers/g1_ide.h"
+#include "dc/g1_probe.h"
 
 typedef struct romdisk_hdr {
     char magic[8];           /* Should be "-rom1fs-" */
@@ -160,6 +162,21 @@ int InitSDCard() {
 }
 
 
+/* Total number of sectors of the disk */
+static uint64 get_ide_block_count() {
+    kos_blockdev_t dev;
+    uint64 count;
+
+    if (g1_ata_blockdev_for_device(0, &dev)) {
+        return 0;
+    }
+
+    count = ((ata_devdata_t *) dev.dev_data)->end_block;
+    dev.shutdown(&dev);
+
+    return count;
+}
+
 int InitIDE() {
 
     dbglog(DBG_INFO, "Checking for G1 ATA devices...\n");
@@ -170,7 +187,8 @@ int InitIDE() {
     uint8 buf[512];
     int use_dma = 1;
 
-    if (g1_ata_init()) {
+    /* kos waits forever if the drive doesn't answer */
+    if (g1_probe() < 0 || g1_ata_init()) {
         dbglog(DBG_ERROR, "G1 ATA device not found.\n");
         return -1;
     }
@@ -178,7 +196,7 @@ int InitIDE() {
     dbglog(DBG_INFO, "G1 ATA device initialized\n");
 
     /* Read the MBR from the disk */
-    if (g1_ata_max_lba() > 0) {
+    if (g1_ata_lba_mode() > 0) {
         if (g1_ata_read_lba(0, 1, (uint16_t *) buf) < 0) {
             dbglog(DBG_ERROR, "Can't read MBR from IDE by LBA\n");
             return -1;
@@ -233,7 +251,7 @@ int InitIDE() {
                 dbglog(DBG_INFO, "Detected FAT%d filesystem on partition %d\n", fat_part, part);
 
                 if (!ide_block_count) {
-                    ide_block_count = g1_ata_max_lba();
+                    ide_block_count = get_ide_block_count();
                 }
 
                 ata_devdata_t *ddata = (ata_devdata_t *) g1_dev[part].dev_data;

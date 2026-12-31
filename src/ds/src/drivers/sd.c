@@ -486,7 +486,6 @@ static int write_data (
 	
 	if (token != 0xFD) {	/* Is data token */
 	
-		dcache_pref_range((uint32)buff, 512);
 		crc = net_crc16ccitt(buff, 512, 0);
 		
 		old = irq_disable();
@@ -708,14 +707,14 @@ static int sdb_shutdown(kos_blockdev_t *d) {
     return 0;
 }
 
-static int sdb_read_blocks(kos_blockdev_t *d, uint64_t block, size_t count,
+static int sdb_read_blocks(const kos_blockdev_t *d, uint64_t block, size_t count,
                            void *buf) {
     sd_devdata_t *data = (sd_devdata_t *)d->dev_data;
 
     return sdc_read_blocks(block + data->start_block, count, (uint8 *)buf);
 }
 
-static int sdb_write_blocks(kos_blockdev_t *d, uint64_t block, size_t count,
+static int sdb_write_blocks(const kos_blockdev_t *d, uint64_t block, size_t count,
                             const void *buf) {
     sd_devdata_t *data = (sd_devdata_t *)d->dev_data;
 
@@ -723,7 +722,7 @@ static int sdb_write_blocks(kos_blockdev_t *d, uint64_t block, size_t count,
                            (const uint8 *)buf);
 }
 
-static uint64_t sdb_count_blocks(kos_blockdev_t *d) {
+static uint64_t sdb_count_blocks(const kos_blockdev_t *d) {
     sd_devdata_t *data = (sd_devdata_t *)d->dev_data;
 
     return data->block_count;

@@ -519,7 +519,7 @@ static size_t fat_total(void *hnd) {
 }
 
 
-static dirent_t *fat_readdir(void *hnd) {
+static const dirent_t *fat_readdir(void *hnd) {
 
     FILINFO inf;
     FRESULT rc;
@@ -604,12 +604,14 @@ static int fat_rewinddir(void *hnd) {
 /* !=0: Sector number, 0: Failed - invalid cluster# */
 DWORD clust2sect(FATFS *fs, DWORD clst);
 
-static int fat_ioctl(void *hnd, void *data, size_t size) {
+static int fat_ioctl(void *hnd, int cmd, va_list ap) {
 
     DRESULT rc = RES_OK;
     FAT_GET_HND(hnd, -1);
 
-    switch (size) {
+    void *data = va_arg(ap, void *);
+
+    switch (cmd) {
         case FATFS_IOCTL_GET_BOOT_SECTOR_DATA:
             rc = disk_read(sf->fil.fs->drv, (BYTE *) data, 0, 1);
             break;
@@ -633,7 +635,7 @@ static int fat_ioctl(void *hnd, void *data, size_t size) {
             }
             break;
         default:
-            rc = disk_ioctl(sf->fil.fs->drv, (BYTE) size, data);
+            rc = disk_ioctl(sf->fil.fs->drv, (BYTE) cmd, data);
             break;
     }
 
@@ -813,7 +815,7 @@ static int fat_stat(struct vfs_handler *vfs, const char *fn, struct stat *st, in
 
     memset_sh4(st, 0, sizeof(struct stat));
 
-    st->st_dev = (dev_t) ((ptr_t) vfs);
+    st->st_dev = (dev_t) ((uintptr_t) vfs);
     st->st_mode = S_IRUSR | S_IRGRP | S_IROTH | S_IXUSR | S_IXGRP | S_IXOTH;
     st->st_nlink = 1;
 
@@ -856,7 +858,7 @@ static int fat_fstat(void *hnd, struct stat *st) {
 
     st->st_nlink = 1;
     st->st_blksize = 1 << sf->mnt->dev->l_block_size;
-    st->st_dev = (dev_t) ((ptr_t) sf->mnt->dev);
+    st->st_dev = (dev_t) ((uintptr_t) sf->mnt->dev);
     st->st_mode = S_IRUSR | S_IRGRP | S_IROTH | S_IXUSR | S_IXGRP | S_IXOTH;
 
     if (sf->type == STAT_TYPE_DIR) {

@@ -9,6 +9,8 @@
 #ifndef _DS_UTILS_H
 #define _DS_UTILS_H
 
+#include <arch/types.h>
+
 /* Optimized memory utils */
 void *memcpy_sh4(void *dest, const void *src, size_t count);
 void *memmove_sh4(void *dest, const void *src, size_t count);

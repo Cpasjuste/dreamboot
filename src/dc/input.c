@@ -2,6 +2,7 @@
 // Created by cpasjuste on 03/02/2020.
 //
 
+#include <arch/types.h>
 #include <kos.h>
 
 static uint32 last_buttons = 0;

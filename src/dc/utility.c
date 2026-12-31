@@ -7,14 +7,45 @@
 #include "drawing.h"
 #include "utility.h"
 #include "fs.h"
+#include "drivers/g1_ide.h"
+
+#define G1_ATA_ALT_STATUS_REG   (*(vuint8 *) 0xa05f7018)
+#define G1_ATA_DEVICE_REG       (*(vuint8 *) 0xa05f7098)
+#define G1_ATA_STATUS_REG       (*(vuint8 *) 0xa05f709c)
+#define G1_SYSTEM_MODE_REG      (*(vuint32 *) 0xa05f74b0)
 
 KOS_INIT_FLAGS(INIT_DEFAULT);
 extern uint8 romdisk[];
 KOS_INIT_ROMDISK(romdisk);
 
+// select the gd-rom drive on the g1 bus. do not wait for it: the console may not have one
+static void select_gdrom() {
+    G1_ATA_DEVICE_REG = 0;
+    for (int i = 0; i < 5; i++) {
+        // 400ns
+        (void) G1_ATA_ALT_STATUS_REG;
+    }
+}
+
+// the hard drive may still be selected after a soft reboot. kos doesn't select the gd-rom drive before using the
+// bios functions, which can then wait forever. called before the bss is cleared: only use registers
+static void early_init() {
+    // retail consoles only
+    if (((G1_SYSTEM_MODE_REG >> 4) & 0x0f) != 0) {
+        return;
+    }
+    // wait for the end of the last transfer (BSY | DRQ), with a limit
+    for (int i = 0; i < 0x100000 && (G1_ATA_ALT_STATUS_REG & 0x88); i++) {}
+    // clear the drive interrupt
+    (void) G1_ATA_STATUS_REG;
+    select_gdrom();
+}
+
+KOS_INIT_EARLY(early_init);
+
 void get_dir(List *list, const char *path) {
 
-    dirent_t *ent;
+    const dirent_t *ent;
     file_t fd;
     ListItem *entry;
 
@@ -178,8 +209,8 @@ int setup_syscalls() {
 
         fd_size = fs_total(fd);
         dbgio_dev_select("null");
-        dcache_flush_range(0x8c000000, fd_size);
-        icache_flush_range(0x8c000000, fd_size);
+        dcache_wback_range(0x8c000000, fd_size);
+        icache_sync_range(0x8c000000, fd_size);
 
         if (fs_read(fd, (uint8 *) 0x8c000000, fd_size) < 0) {
             fs_close(fd);
@@ -189,8 +220,8 @@ int setup_syscalls() {
 
         } else {
             fs_close(fd);
-            dcache_flush_range(0x8c000000, fd_size);
-            icache_flush_range(0x8c000000, fd_size);
+            dcache_wback_range(0x8c000000, fd_size);
+            icache_sync_range(0x8c000000, fd_size);
             //dbgio_dev_select("fb");
             *((uint32 *) &sc) = *((uint32 *) 0x8c0000b0);
             if (sc(0, 0, 0, 0)) {
@@ -218,6 +249,10 @@ void exec(const char *path) {
         return;
     }
 
+    // the program expects the gd-rom drive to be selected, not the hard drive
+    g1_ata_shutdown();
+    select_gdrom();
+
     arch_exec(bin, size);
 }
 
@@ -241,4 +276,9 @@ void loader_init() {
     InitIDE();
     InitSDCard();
 #endif
+}
+
+void wait_ms(int ms) {
+
+    thd_sleep(ms);
 }

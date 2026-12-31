@@ -5,7 +5,9 @@
 #ifndef LOADER_INPUT_LINUX_H
 #define LOADER_INPUT_LINUX_H
 
+#ifndef BIT
 #define BIT(n) (1U<<(n))
+#endif
 
 #ifdef __LINUX__
 #define INPUT_QUIT  BIT(1)

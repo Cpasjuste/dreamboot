@@ -10,7 +10,13 @@
 
 int main(int argc, char **argv) {
 
+    // the controller state may not be available yet
     uint32 keys = get_input();
+    for (int i = 0; i < 10 && keys == 0; i++) {
+        wait_ms(10);
+        keys = get_input();
+    }
+
     if (keys & INPUT_A && keys & INPUT_B) {
         dc_load_serial();
     } else if (keys & INPUT_X && keys & INPUT_Y) {

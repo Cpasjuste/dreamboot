@@ -71,6 +71,7 @@ static void menu_init() {
 
     // build main menu
     menu_main_add_item("FILE BROWSER", MENU_FILER);
+    menu_main_add_item("SERIAL SERVER", MENU_SERIAL_SERVER);
     menu_main_add_item("DCLOAD SERIAL", MENU_DCLOAD_SERIAL);
     menu_main_add_item("DCLOAD IP", MENU_DCLOAD_IP);
     menu_main_add_item("VIEW LOGS", MENU_LOGS);
@@ -293,6 +294,8 @@ static int menu_input() {
                     list_index = 0;
                     highlight_index = 0;
                     menu_id = MENU_LOGS;
+                } else if (item->type == MENU_SERIAL_SERVER) {
+                    serial_server();
                 } else if (item->type == MENU_DCLOAD_IP) {
                     dc_load_ip();
                 } else if (item->type == MENU_DCLOAD_SERIAL) {

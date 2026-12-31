@@ -6,9 +6,9 @@
 #include "retrodream.h"
 #include "drawing.h"
 #include "utility.h"
-#include "fs.h"
-#include "drivers/g1_ide.h"
+#include "retrolog.h"
 #include "biosboot.h"
+#include "devices.h"
 
 #define G1_ATA_ALT_STATUS_REG   (*(vuint8 *) 0xa05f7018)
 #define G1_ATA_DEVICE_REG       (*(vuint8 *) 0xa05f7098)
@@ -268,9 +268,7 @@ void exec(const char *path) {
         return;
     }
 
-    // the program expects the gd-rom drive to be selected, not the hard drive
-    g1_ata_shutdown();
-    select_gdrom();
+    devices_release();
 
     arch_exec(bin, size);
 }
@@ -294,8 +292,8 @@ void loader_init() {
     }
 
 #ifndef __DEBUG_EMU__
-    InitIDE();
-    InitSDCard();
+    devices_mount_ide();
+    devices_mount_sd();
 #endif
 }
 

@@ -137,6 +137,10 @@ void bios_boot(const char *path, int patches) {
     printf("bios_boot(%s, %i)\n", path, patches);
 }
 
+void serial_server() {
+    printf("serial_server\n");
+}
+
 void wait_ms(int ms) {
     usleep(ms * 1000);
 }

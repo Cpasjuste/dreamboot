@@ -8,6 +8,7 @@
 enum Menu {
     MENU_MAIN,
     MENU_FILER,
+    MENU_SERIAL_SERVER,
     MENU_DCLOAD_SERIAL,
     MENU_DCLOAD_IP,
     MENU_LOGS,

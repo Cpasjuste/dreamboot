@@ -17,6 +17,8 @@ if (NOT PLATFORM_LINUX)
     add_custom_target(${PROJECT_NAME}.bin
             DEPENDS ${PROJECT_NAME}
             COMMAND ${CMAKE_OBJCOPY} -R .stack -O binary ${PROJECT_NAME}${CMAKE_EXECUTABLE_SUFFIX} ${PROJECT_NAME}.bin
+            # from 0x10000 to 0x90000 in the bios
+            COMMAND ${CMAKE_COMMAND} -DFILE=${PROJECT_NAME}.bin -DMAX_SIZE=524288 -P ${CMAKE_CURRENT_SOURCE_DIR}/check_size.cmake
             )
     # bios files: "boot_loader_retail" start code, or "devkit", without gdrom drive, with 32 MB of ram
     set(BIOS_FILES)

@@ -81,6 +81,9 @@ void dc_load_serial();
 
 void dc_load_ip();
 
+// files access from a computer
+void serial_server();
+
 void loader_init();
 
 void trim(char *str);

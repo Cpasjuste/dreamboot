@@ -15,7 +15,7 @@ endif ()
 project(dreamboot)
 enable_language(ASM)
 
-set(VERSION "1.2.0")
+set(VERSION "1.3.0")
 
 #############
 # code
@@ -31,11 +31,28 @@ if (PLATFORM_LINUX)
     list(APPEND CFLAGS -D__LINUX__)
     set(LDFLAGS SDL2 SDL2_ttf freetype)
 else ()
-    file(GLOB_RECURSE CROSS_SOURCES src/dc/*.c src/dc/*.S)
-    file(GLOB_RECURSE DS_SOURCES src/ds/*.*)
-    list(APPEND SOURCES ${CROSS_SOURCES} ${DS_SOURCES})
-    list(APPEND INCLUDES src/dc/compat src/ds/include src/ds/include/fatfs)
-    list(APPEND CFLAGS -D__DC__)
+    file(GLOB_RECURSE CROSS_SOURCES src/dc/*.c src/dc/*.cpp src/dc/*.S)
+    # dreamshell fatfs driver (git submodule)
+    set(FATFS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/lib/fatfs)
+    if (NOT EXISTS ${FATFS_DIR}/fatfs/src/ff.c)
+        message(FATAL_ERROR "fatfs submodule missing, run: git submodule update --init")
+    endif ()
+    set(FATFS_SOURCES
+            ${FATFS_DIR}/fatfs/src/ff.c
+            ${FATFS_DIR}/fatfs/src/ffunicode.c
+            ${FATFS_DIR}/fatfs/src/dc.c
+            ${FATFS_DIR}/fatfs/src/dc_bdev.c
+            )
+    # show the messages in the logs menu
+    set_source_files_properties(${FATFS_SOURCES} PROPERTIES COMPILE_OPTIONS
+            "-DFATFS_USE_DMA_BUF=1;-include;kos/dbglog.h;-include;${CMAKE_CURRENT_SOURCE_DIR}/src/retrolog.h")
+    # don't use kos blocking dma transfers, they can hang (see src/dc/g1dma.c)
+    set_property(SOURCE ${FATFS_DIR}/fatfs/src/dc_bdev.c
+            APPEND PROPERTY COMPILE_OPTIONS "-Dg1_ata_blockdev_for_device=g1dma_blockdev_for_device")
+    list(APPEND SOURCES ${CROSS_SOURCES} ${FATFS_SOURCES})
+    list(APPEND INCLUDES src/dc/compat ${FATFS_DIR}/include ${FATFS_DIR}/fatfs/src)
+    # the space in the bios is limited (see check_size.cmake)
+    list(APPEND CFLAGS -D__DC__ -Os)
     if (DEBUG_EMU)
         list(APPEND CFLAGS -D__DEBUG_EMU__)
     endif ()

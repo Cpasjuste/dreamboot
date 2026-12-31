@@ -13,6 +13,7 @@
 #include "drawing.h"
 #include "utility.h"
 #include "biosboot.h"
+#include "devices.h"
 
 // everything checked is at the start of the bios
 #define HEADER_SIZE 0x1200
@@ -325,6 +326,16 @@ void bios_check_chip() {
     }
 }
 
+// the first instructions of a custom bios lock the bus of the drives after a soft reboot: start the program directly
+void bios_reboot() {
+    uint8_t *data = memalign(32, CHIP_PROGRAM_SIZE);
+    devices_release();
+    if (data != NULL && copyProgram(data)) {
+        arch_exec(data, CHIP_PROGRAM_SIZE);
+    }
+    arch_reboot();
+}
+
 int bios_get_patches() {
     return chipPatches;
 }
@@ -384,8 +395,7 @@ void bios_boot(const char *path, int patches) {
         // the chip is on the same bus as the drives: release the hard drive first, and don't wait for a drive after
         // reading the chip (without gdrom drive, nothing answers when it's selected)
         show("RELEASING HARD DRIVE...");
-        g1_ata_shutdown();
-        select_gdrom();
+        devices_release();
         uint32_t returnSize = 0;
         if (patches & (BIOS_RETURN | BIOS_PLAY)) {
             show("READING BIOS CHIP...");

@@ -11,4 +11,7 @@ void select_gdrom();
 // look at the bios on the chip, before using the drives (they are on the same bus)
 void bios_check_chip();
 
+// start dreamboot again
+void bios_reboot();
+
 #endif //DREAMBOOT_BIOSBOOT_H

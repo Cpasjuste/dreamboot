@@ -46,11 +46,14 @@ Keep these buttons pressed while the console starts to change that:
 ## Boot menu
 
 - **File browser**: browse the devices, and start a program or a stock bios
+- **Serial server**: access the files of the console, and send programs, from a computer (see below)
 - **DCLoad serial**, **DCLoad IP**: start [dcload-serial](https://github.com/KallistiOS/dcload-serial) or
   [dcload-ip](https://github.com/KallistiOS/dcload-ip), to send programs from a computer
 - **View logs**: messages of the devices detection, useful if the hard drive or the SD card is not found
 
 Use up and down to move (keep pressed to scroll), A to select and B to go back.
+
+Hard drives and SD cards can use FAT16, FAT32, exFAT or ext2.
 
 ### Programs
 
@@ -69,12 +72,31 @@ A window first shows the patches to use:
 | A+B+X+Y+START | press these buttons in the bios to come back to DreamBoot | yes |
 | Play button | the "Play" button of the bios comes back to DreamBoot | with a `nogdrom` DreamBoot |
 
+### Serial server
+
+With a serial cable (coder's cable, 1500000 bauds), the console can be used from a computer without removing the hard
+drive, even if RetroDream does not start anymore. It is the same server as in RetroDream: use the
+[rdserial.py](https://github.com/Cpasjuste/retrodream/blob/master/tools/rdserial.py) script of RetroDream (python 3).
+
+Select "serial server" in the boot menu, then for example:
+
+```bash
+rdserial.py ls /ide                        # list files
+rdserial.py put retrodream.bin /ide/RD     # send a file or a folder
+rdserial.py get /ide/RD/retrodream.cfg .   # receive a file or a folder
+rdserial.py run program.bin                # start a program without copying it to the console
+rdserial.py update retrodream.bin          # replace retrodream, then start it
+```
+
+See `rdserial.py --help` for all the commands. The SD card adapter uses the same port: they can't be used together.
+
 ## Building
 
 Install the Dreamcast toolchain and libraries with
 [pacbrew-pacman](https://github.com/PacBrew/pacbrew-packages/blob/master/README.md), then:
 
 ```bash
+git submodule update --init
 source /opt/pacbrew/dc/dc-env
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --target dreamboot.release
@@ -83,11 +105,14 @@ cmake --build build --target dreamboot.release
 This creates all the bios files in the `build` folder. Use `dreamboot.bin` as target to only build the program, which can
 be tested without flashing it.
 
+The program must not be bigger than 512 KB: what follows it in the bios is needed to start the console. The build stops if
+it is too big.
+
 To publish a release, change the version in `CMakeLists.txt`, then push a tag with the same version: GitHub builds the
 files.
 
 ## Credits
 
-- DreamShell (SWAT): bios start code, hard drive, SD card and file system drivers
+- DreamShell (SWAT): bios start code, [FatFs](https://github.com/DC-SWAT/FatFs) file system driver
 - [KallistiOS](https://github.com/KallistiOS/KallistiOS)
 - darcagn: 32 MB and devkit versions

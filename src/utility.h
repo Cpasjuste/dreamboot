@@ -6,11 +6,14 @@
 #define LOADER_UTILITY_H
 
 #define MAX_PATH 512
+// size of a bios file
+#define BIOS_SIZE (2 * 1024 * 1024)
 
 enum FileType {
     TYPE_DIR,
     TYPE_FILE,
-    TYPE_BIN
+    TYPE_BIN,
+    TYPE_BIOS
 };
 
 typedef struct ListItem {
@@ -43,6 +46,24 @@ void try_boot();
 char *read_file(const char *file, int *size);
 
 void exec(const char *path);
+
+// optional patches of a stock bios
+enum BiosPatch {
+    // don't wait for the gdrom drive
+    BIOS_NO_GDROM = 1,
+    // come back to dreamboot with a+b+x+y+start
+    BIOS_RETURN = 2,
+    // come back to dreamboot with the "play" button
+    BIOS_PLAY = 4
+};
+
+int bios_is_stock(const char *path);
+
+// default patches for this console
+int bios_get_patches();
+
+// start a stock bios file, only returns on error
+void bios_boot(const char *path, int patches);
 
 int is_hacked_bios();
 

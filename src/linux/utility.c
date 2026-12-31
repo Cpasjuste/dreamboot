@@ -125,6 +125,18 @@ void exec(const char *path) {
     printf("exec(%s)\n", path);
 }
 
+int bios_is_stock(const char *path) {
+    return 1;
+}
+
+int bios_get_patches() {
+    return BIOS_RETURN;
+}
+
+void bios_boot(const char *path, int patches) {
+    printf("bios_boot(%s, %i)\n", path, patches);
+}
+
 void wait_ms(int ms) {
     usleep(ms * 1000);
 }

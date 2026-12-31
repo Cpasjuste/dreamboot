@@ -1,0 +1,58 @@
+name: release
+
+# dreamboot release: one zip for each bios file
+# - push a version tag (e.g. "1.2.0") to build and publish a github release
+# - run it manually (actions tab) to only build the bios files (workflow artifacts)
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  dreamcast:
+    runs-on: ubuntu-24.04
+    # pacbrew image: dreamcast toolchain and libraries
+    container: cpasjuste/pacbrew:latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build bios files
+        run: |
+          source /opt/pacbrew/dc/dc-env
+          version=$(sed -n 's/^set(VERSION "\(.*\)")/\1/p' CMakeLists.txt)
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "$version" ]; then
+            echo "the tag ($GITHUB_REF_NAME) is not the version in CMakeLists.txt ($version)"
+            exit 1
+          fi
+          cmake -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target dreamboot.release
+          mkdir -p dist
+          cd build
+          for bios in dreamboot*.bios; do
+            # a bios chip is 2 MB
+            [ "$(stat -c %s "$bios")" = 2097152 ]
+            cmake -E tar cf "../dist/${bios%.bios}-${version}.zip" --format=zip "$bios"
+          done
+          ls -la ../dist
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dreamboot
+          path: dist/*
+
+      - name: Create release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: DreamBoot v${{ github.ref_name }}
+          files: dist/*
+          generate_release_notes: true

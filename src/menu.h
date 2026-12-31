@@ -10,7 +10,8 @@ enum Menu {
     MENU_FILER,
     MENU_DCLOAD_SERIAL,
     MENU_DCLOAD_IP,
-    MENU_LOGS
+    MENU_LOGS,
+    MENU_BIOS
 };
 
 void menu_run();

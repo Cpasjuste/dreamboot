@@ -33,6 +33,10 @@
 #define INPUT_START CONT_START
 #endif
 
+// new buttons (or repeated ones)
 uint32 get_input();
+
+// buttons currently pressed
+uint32 get_buttons();
 
 #endif //LOADER_INPUT_LINUX_H

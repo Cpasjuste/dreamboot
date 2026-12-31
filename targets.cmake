@@ -18,46 +18,24 @@ if (NOT PLATFORM_LINUX)
             DEPENDS ${PROJECT_NAME}
             COMMAND ${CMAKE_OBJCOPY} -R .stack -O binary ${PROJECT_NAME}${CMAKE_EXECUTABLE_SUFFIX} ${PROJECT_NAME}.bin
             )
-    add_custom_target(${PROJECT_NAME}.bios
-            DEPENDS ${PROJECT_NAME}.bin
-            COMMAND cp -f ${CMAKE_SOURCE_DIR}/res/boot_loader_retail.bios ${PROJECT_NAME}.bios
-            COMMAND dd if=${PROJECT_NAME}.bin of=${PROJECT_NAME}.bios bs=1 seek=65536 conv=notrunc
-            )
-    add_custom_target(${PROJECT_NAME}-nogdrom.bios
-            DEPENDS ${PROJECT_NAME}.bin
-            COMMAND cp -f ${CMAKE_SOURCE_DIR}/res/boot_loader_retail_nogdrom.bios ${PROJECT_NAME}-nogdrom.bios
-            COMMAND dd if=${PROJECT_NAME}.bin of=${PROJECT_NAME}-nogdrom.bios bs=1 seek=65536 conv=notrunc
-            )
-    add_custom_target(${PROJECT_NAME}-devkit.bios
-            DEPENDS ${PROJECT_NAME}.bin
-            COMMAND cp -f ${CMAKE_SOURCE_DIR}/res/boot_loader_devkit.bios ${PROJECT_NAME}-devkit.bios
-            COMMAND dd if=${PROJECT_NAME}.bin of=${PROJECT_NAME}-devkit.bios bs=1 seek=65536 conv=notrunc
-            )
-    add_custom_target(${PROJECT_NAME}-devkit-nogdrom.bios
-            DEPENDS ${PROJECT_NAME}.bin
-            COMMAND cp -f ${CMAKE_SOURCE_DIR}/res/boot_loader_devkit_nogdrom.bios ${PROJECT_NAME}-devkit-nogdrom.bios
-            COMMAND dd if=${PROJECT_NAME}.bin of=${PROJECT_NAME}-devkit-nogdrom.bios bs=1 seek=65536 conv=notrunc
-            )
-    add_custom_target(${PROJECT_NAME}-32mb.bios
-            DEPENDS ${PROJECT_NAME}.bin
-            COMMAND cp -f ${CMAKE_SOURCE_DIR}/res/boot_loader_retail_32mb.bios ${PROJECT_NAME}-32mb.bios
-            COMMAND dd if=${PROJECT_NAME}.bin of=${PROJECT_NAME}-32mb.bios bs=1 seek=65536 conv=notrunc
-            )
-    add_custom_target(${PROJECT_NAME}-nogdrom-32mb.bios
-            DEPENDS ${PROJECT_NAME}.bin
-            COMMAND cp -f ${CMAKE_SOURCE_DIR}/res/boot_loader_retail_nogdrom_32mb.bios ${PROJECT_NAME}-nogdrom-32mb.bios
-            COMMAND dd if=${PROJECT_NAME}.bin of=${PROJECT_NAME}-nogdrom-32mb.bios bs=1 seek=65536 conv=notrunc
-            )
-    add_custom_target(${PROJECT_NAME}-devkit-32mb.bios
-            DEPENDS ${PROJECT_NAME}.bin
-            COMMAND cp -f ${CMAKE_SOURCE_DIR}/res/boot_loader_devkit_32mb.bios ${PROJECT_NAME}-devkit-32mb.bios
-            COMMAND dd if=${PROJECT_NAME}.bin of=${PROJECT_NAME}-devkit-32mb.bios bs=1 seek=65536 conv=notrunc
-            )
-    add_custom_target(${PROJECT_NAME}-devkit-nogdrom-32mb.bios
-            DEPENDS ${PROJECT_NAME}.bin
-            COMMAND cp -f ${CMAKE_SOURCE_DIR}/res/boot_loader_devkit_nogdrom_32mb.bios ${PROJECT_NAME}-devkit-nogdrom-32mb.bios
-            COMMAND dd if=${PROJECT_NAME}.bin of=${PROJECT_NAME}-devkit-nogdrom-32mb.bios bs=1 seek=65536 conv=notrunc
-            )
+    # bios files: "boot_loader_retail" start code, or "devkit", without gdrom drive, with 32 MB of ram
+    set(BIOS_FILES)
+    foreach (variant "" -nogdrom -devkit -devkit-nogdrom -32mb -nogdrom-32mb -devkit-32mb -devkit-nogdrom-32mb)
+        set(loader retail${variant})
+        if (variant MATCHES "devkit")
+            string(SUBSTRING "${variant}" 1 -1 loader)
+        endif ()
+        string(REPLACE "-" "_" loader ${loader})
+        set(bios ${PROJECT_NAME}${variant}.bios)
+        add_custom_target(${bios}
+                DEPENDS ${PROJECT_NAME}.bin
+                COMMAND cp -f ${CMAKE_SOURCE_DIR}/res/boot_loader_${loader}.bios ${bios}
+                COMMAND dd if=${PROJECT_NAME}.bin of=${bios} bs=1 seek=65536 conv=notrunc
+                )
+        list(APPEND BIOS_FILES ${bios})
+    endforeach ()
+    # all of them
+    add_custom_target(${PROJECT_NAME}.release DEPENDS ${BIOS_FILES})
     add_custom_target(${PROJECT_NAME}-nogdrom.bios-lx
             DEPENDS ${PROJECT_NAME}-nogdrom.bios
             COMMAND cp ${PROJECT_NAME}-nogdrom.bios ~/.lxdream/dcboot.rom

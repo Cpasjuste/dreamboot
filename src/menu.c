@@ -25,6 +25,23 @@ static List menuList = {NULL, 0, "BOOT MENU"};
 static List fileList;
 extern List logList;
 
+// stock bios window
+typedef struct {
+    const char *name;
+    int patch;
+} BiosOption;
+
+static const BiosOption bios_options[] = {
+        {"START BIOS", 0},
+        {"NO GDROM DRIVE", BIOS_NO_GDROM},
+        {"A+B+X+Y+START: BACK TO DREAMBOOT", BIOS_RETURN},
+        {"PLAY BUTTON: BACK TO DREAMBOOT", BIOS_PLAY}
+};
+#define BIOS_OPTIONS_COUNT ((int) (sizeof(bios_options) / sizeof(bios_options[0])))
+static ListItem *bios_file = NULL;
+static int bios_index = 0;
+static int bios_patches = 0;
+
 static void menu_main_add_item(const char *name, int menu_id) {
     ListItem *item = (ListItem *) malloc(sizeof *item);
     memset(item, 0, sizeof(ListItem));
@@ -73,7 +90,7 @@ static void menu_get_dir(char *path) {
 static List *menu_get_list() {
 
     List *list = &menuList;
-    if (menu_id == MENU_FILER) {
+    if (menu_id == MENU_FILER || menu_id == MENU_BIOS) {
         list = &fileList;
     } else if (menu_id == MENU_LOGS) {
         list = &logList;
@@ -124,6 +141,56 @@ static void menu_draw_main() {
                 103, COL_RED, "DREAMBOOT BOOTLOADER v"__DB_VERSION__ " @ CPASJUSTE");
 }
 
+static void menu_draw_bios() {
+
+    const float height = DRAW_FONT_HEIGHT + 12;
+    const float margin = 12;
+    Rect rect = (Rect) {80, 130, 480, height * (BIOS_OPTIONS_COUNT + 2) + margin};
+
+    draw_box_outline(rect.left, rect.top, rect.width, rect.height, 120, COL_BLUE, COL_YELLOW, 4);
+    char name[36];
+    const int shorten = strlen(bios_file->name) >= sizeof(name);
+    snprintf(name, sizeof(name), "%.*s%s", shorten ? 32 : 35, bios_file->name, shorten ? "..." : "");
+    draw_string(rect.left + margin, rect.top + 8, 125, COL_RED, name);
+
+    for (int i = 0; i < BIOS_OPTIONS_COUNT; i++) {
+        const float y = rect.top + height * (float) (i + 1);
+        float x = rect.left + margin;
+        if (i == bios_index) {
+            draw_box_outline(rect.left + 4, y, rect.width - 8, height, 122, COL_RED, COL_WHITE, 2);
+        }
+        if (bios_options[i].patch) {
+            draw_box_outline(x + 2, y + 10, 16, 16, 124, COL_BLUE, COL_WHITE, 2);
+            if (bios_patches & bios_options[i].patch) {
+                draw_box(x + 5, y + 13, 10, 10, 125, COL_YELLOW);
+            }
+            x += 32;
+        }
+        draw_string(x, y + 8, 125, COL_WHITE, (char *) bios_options[i].name);
+    }
+
+    draw_string(rect.left + margin, rect.top + height * (BIOS_OPTIONS_COUNT + 1) + 10, 125, COL_YELLOW,
+                bios_index == 0 ? "A: START   B: CANCEL" : "A: CHANGE   B: CANCEL");
+}
+
+static void menu_input_bios(uint32 input) {
+
+    if (input & INPUT_UP) {
+        bios_index = (bios_index + BIOS_OPTIONS_COUNT - 1) % BIOS_OPTIONS_COUNT;
+    } else if (input & INPUT_DOWN) {
+        bios_index = (bios_index + 1) % BIOS_OPTIONS_COUNT;
+    } else if (input & INPUT_B) {
+        menu_id = MENU_FILER;
+    } else if (input & INPUT_A) {
+        if (bios_index == 0) {
+            menu_id = MENU_FILER;
+            bios_boot(bios_file->path, bios_patches);
+        } else {
+            bios_patches ^= bios_options[bios_index].patch;
+        }
+    }
+}
+
 static void menu_draw() {
 
     if (menu_id == MENU_MAIN) {
@@ -144,7 +211,7 @@ static void menu_draw() {
 
         if (list_index + i < list->size) {
 
-            if (menu_id == MENU_FILER && i == highlight_index) {
+            if (list == &fileList && i == highlight_index) {
                 draw_box_outline(filerRect.left, filerRect.top + ((float) (i * line_height)),
                                  filerRect.width, (float) line_height,
                                  102, COL_RED, COL_WHITE, 2);
@@ -153,7 +220,7 @@ static void menu_draw() {
             ListItem *item = get_item(list, list_index + i);
             if (item != NULL) {
                 Color color = COL_WHITE;
-                if ((menu_id == MENU_FILER && item->type == TYPE_DIR)
+                if ((list == &fileList && item->type == TYPE_DIR)
                     || (menu_id == MENU_LOGS && item->type == TYPE_BIN)) {
                     color = COL_YELLOW;
                 } else if (menu_id == MENU_LOGS && item->type == TYPE_DIR) {
@@ -165,6 +232,10 @@ static void menu_draw() {
             }
         }
     }
+
+    if (menu_id == MENU_BIOS) {
+        menu_draw_bios();
+    }
 }
 
 static int menu_input() {
@@ -174,6 +245,11 @@ static int menu_input() {
 
     if (input & INPUT_QUIT) {
         return INPUT_QUIT;
+    }
+
+    if (menu_id == MENU_BIOS) {
+        menu_input_bios(input);
+        return 0;
     }
 
     if (input & INPUT_UP) {
@@ -238,6 +314,16 @@ static int menu_input() {
                     menu_get_dir(file->path);
                 } else if (file->type == TYPE_BIN) {
                     exec(file->path);
+                } else if (file->type == TYPE_BIOS) {
+                    bios_file = file;
+                    bios_index = 0;
+                    bios_patches = bios_get_patches();
+                    if (bios_is_stock(file->path)) {
+                        menu_id = MENU_BIOS;
+                    } else {
+                        // shows the error, or starts a program with the size of a bios
+                        bios_boot(file->path, bios_patches);
+                    }
                 }
             }
         } else if (input & INPUT_B) {

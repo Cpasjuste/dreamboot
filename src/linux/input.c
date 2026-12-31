@@ -53,3 +53,7 @@ uint32 get_input() {
 
     return input;
 }
+
+uint32 get_buttons() {
+    return 0;
+}

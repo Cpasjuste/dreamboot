@@ -17,6 +17,15 @@ int main(int argc, char **argv) {
         keys = get_input();
     }
 
+    // coming back from a game or a stock bios (a+b+x+y+start): not a shortcut, wait for the buttons to be released
+    const uint32 combo = INPUT_A | INPUT_B | INPUT_X | INPUT_Y;
+    if ((keys & combo) == combo) {
+        for (int i = 0; i < 200 && get_buttons() != 0; i++) {
+            wait_ms(10);
+        }
+        keys = 0;
+    }
+
     if (keys & INPUT_A && keys & INPUT_B) {
         dc_load_serial();
     } else if (keys & INPUT_X && keys & INPUT_Y) {

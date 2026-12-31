@@ -15,7 +15,7 @@ endif ()
 project(dreamboot)
 enable_language(ASM)
 
-set(VERSION "1.1.2")
+set(VERSION "1.2.0")
 
 #############
 # code
@@ -31,7 +31,7 @@ if (PLATFORM_LINUX)
     list(APPEND CFLAGS -D__LINUX__)
     set(LDFLAGS SDL2 SDL2_ttf freetype)
 else ()
-    file(GLOB_RECURSE CROSS_SOURCES src/dc/*.c)
+    file(GLOB_RECURSE CROSS_SOURCES src/dc/*.c src/dc/*.S)
     file(GLOB_RECURSE DS_SOURCES src/ds/*.*)
     list(APPEND SOURCES ${CROSS_SOURCES} ${DS_SOURCES})
     list(APPEND INCLUDES src/dc/compat src/ds/include src/ds/include/fatfs)

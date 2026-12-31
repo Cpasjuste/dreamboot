@@ -17,7 +17,21 @@ The bios will try to boot stuff in this order:
 - If "START" is pressed during boot up, the boot menu will be displayed
 - If "A" + "B" is pressed during boot up, dc-load-serial will be launched
 - If "X" + "Y" is pressed during boot up, dc-load-ip will be launched
+#### File browser
+- "A" on a ".bin" or ".elf" file starts this program
+- "A" on a stock (sega) bios file (".bin", ".bios" or ".rom", 2 MB) opens a window to start this bios from the ram,
+  nothing is written to the bios chip. The bios can be patched:
+  - no gdrom drive: without this patch, the bios hangs if there is no drive. Enabled by default with a "nogdrom" dreamboot
+  - "A" + "B" + "X" + "Y" + "START" comes back to dreamboot. Enabled by default
+  - the "play" button comes back to dreamboot. Enabled by default with a "nogdrom" dreamboot
+#### Which file to flash ?
+- `dreamboot.bios`: standard console
+- `dreamboot-nogdrom.bios`: console without gdrom drive
+- `-devkit`: devkit boot animation
+- `-32mb`: console with 32 MB of ram
 #### Building
 - install dreamcast (KallistiOS) sdk with "[pacbrew-pacman](https://github.com/PacBrew/pacbrew-packages/blob/master/README.md)"
 - add toolchain file to your cmake build command or ide:
   - `-DCMAKE_TOOLCHAIN_FILE=/opt/pacbrew/dc/target/sh-elf/usr/lib/cmake/dc-toolchain.cmake`
+- build the `dreamboot.release` target to get all the bios files
+- pushing a version tag (the same as in `CMakeLists.txt`) builds and publishes a release on github

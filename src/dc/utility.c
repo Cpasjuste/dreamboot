@@ -8,6 +8,7 @@
 #include "utility.h"
 #include "fs.h"
 #include "drivers/g1_ide.h"
+#include "biosboot.h"
 
 #define G1_ATA_ALT_STATUS_REG   (*(vuint8 *) 0xa05f7018)
 #define G1_ATA_DEVICE_REG       (*(vuint8 *) 0xa05f7098)
@@ -19,7 +20,7 @@ extern uint8 romdisk[];
 KOS_INIT_ROMDISK(romdisk);
 
 // select the gd-rom drive on the g1 bus. do not wait for it: the console may not have one
-static void select_gdrom() {
+void select_gdrom() {
     G1_ATA_DEVICE_REG = 0;
     for (int i = 0; i < 5; i++) {
         // 400ns
@@ -43,6 +44,22 @@ static void early_init() {
 
 KOS_INIT_EARLY(early_init);
 
+// kos devices to hide in the root directory
+static int is_hidden_device(const char *name) {
+    static const char *devices[] = {"pty", "ram", "pc", "cd", "dev"};
+    for (size_t i = 0; i < sizeof(devices) / sizeof(devices[0]); i++) {
+        if (strncmp(name, devices[i], strlen(devices[i])) == 0) {
+            return 1;
+        }
+    }
+    return strcmp(name, "vmu") == 0 && maple_enum_type(0, MAPLE_FUNC_MEMCARD) == NULL;
+}
+
+static int has_extension(const char *name, const char *ext) {
+    const char *pos = strrchr(name, '.');
+    return pos != NULL && strcasecmp(pos, ext) == 0;
+}
+
 void get_dir(List *list, const char *path) {
 
     const dirent_t *ent;
@@ -60,8 +77,7 @@ void get_dir(List *list, const char *path) {
                 continue;
             }
 
-            if (strncmp(ent->name, "pty", 3) == 0 || strncmp(ent->name, "ram", 3) == 0
-                || strncmp(ent->name, "pc", 2) == 0 || strncmp(ent->name, "cd", 2) == 0) {
+            if (strcmp(path, "/") == 0 && is_hidden_device(ent->name)) {
                 continue;
             }
 
@@ -77,8 +93,11 @@ void get_dir(List *list, const char *path) {
 
             entry->type = ent->attr == O_DIR ? TYPE_DIR : TYPE_FILE;
             if (entry->type == TYPE_FILE) {
-                if (strstr(entry->name, ".bin") != NULL || strstr(entry->name, ".BIN") != NULL ||
-                    strstr(entry->name, ".elf") != NULL || strstr(entry->name, ".ELF") != NULL) {
+                if (ent->size == BIOS_SIZE && (has_extension(entry->name, ".bin")
+                                               || has_extension(entry->name, ".bios")
+                                               || has_extension(entry->name, ".rom"))) {
+                    entry->type = TYPE_BIOS;
+                } else if (has_extension(entry->name, ".bin") || has_extension(entry->name, ".elf")) {
                     entry->type = TYPE_BIN;
                 }
             }
@@ -267,6 +286,8 @@ void dc_load_ip(void) {
 }
 
 void loader_init() {
+
+    bios_check_chip();
 
     if (is_custom_bios()) {
         setup_syscalls();

@@ -116,6 +116,9 @@ be tested without flashing it.
 The program must not be bigger than 512 KB: what follows it in the bios is needed to start the console. The build stops if
 it is too big.
 
+The last bytes of the bios files are a checksum, written by `sign_bios.py`. Some programs (Star Wars Episode I Racer, Xenocider...)
+ask the console to check the whole bios: if its checksum is wrong, the drives are locked until the console is turned off.
+
 To publish a release, change the version in `CMakeLists.txt`, then push a tag with the same version: GitHub builds the
 files.
 

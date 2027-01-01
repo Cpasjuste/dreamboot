@@ -20,6 +20,7 @@ if (NOT PLATFORM_LINUX)
             # from 0x10000 to 0x90000 in the bios
             COMMAND ${CMAKE_COMMAND} -DFILE=${PROJECT_NAME}.bin -DMAX_SIZE=524288 -P ${CMAKE_CURRENT_SOURCE_DIR}/check_size.cmake
             )
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
     # bios files: "boot_loader_retail" start code, or "devkit", without gdrom drive, with 32 MB of ram
     set(BIOS_FILES)
     foreach (variant "" -nogdrom -devkit -devkit-nogdrom -32mb -nogdrom-32mb -devkit-32mb -devkit-nogdrom-32mb)
@@ -33,6 +34,8 @@ if (NOT PLATFORM_LINUX)
                 DEPENDS ${PROJECT_NAME}.bin
                 COMMAND cp -f ${CMAKE_SOURCE_DIR}/res/boot_loader_${loader}.bios ${bios}
                 COMMAND dd if=${PROJECT_NAME}.bin of=${bios} bs=1 seek=65536 conv=notrunc
+                # some programs ask the console to check the whole bios
+                COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/sign_bios.py ${bios}
                 )
         list(APPEND BIOS_FILES ${bios})
     endforeach ()
